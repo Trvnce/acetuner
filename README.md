@@ -2,6 +2,10 @@
 
 Sintonizador HDHomeRun para Plex Live TV/DVR con canales de Ace Stream e IPTV, en una sola imagen Docker ligera.
 
+![Panel de AceTuner: estado del motor, un sintonizador emitiendo un canal P2P, canales, guía y listas](docs/captura.png)
+
+<sub>Captura con canales de demostración.</sub>
+
 - Plex lo ve como un HDHomeRun de red: canales, guía y grabaciones funcionan como con un sintonizador de verdad.
 - Los canales salen de tus listas M3U. Las entradas de **Ace Stream** (P2P) las abre
   [aceclient](https://github.com/donmerendolo/aceclient), que va dentro de la imagen; las de **IPTV**
