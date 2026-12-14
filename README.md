@@ -35,8 +35,14 @@ pero Plex tarda más en arrancar y los cortes largos se notan más, así que por
 
 ## Instalación
 
-Hace falta Docker con Compose. La imagen está en `ghcr.io/trvnce/acetuner` (amd64 y arm64), así que no hace
-falta compilar nada: basta con la carpeta [`deploy/`](deploy) y un `config.toml`.
+Hace falta Docker con Compose. La imagen está publicada para amd64 y arm64:
+
+```bash
+docker pull ghcr.io/trvnce/acetuner:0.10.3
+```
+
+No hace falta compilar nada, y los compose la descargan solos si no la tienes: basta con la carpeta
+[`deploy/`](deploy) y un `config.toml`.
 
 1. Copia la carpeta `deploy/` donde vaya a vivir (por ejemplo, en tu NAS) y, dentro, copia
    `config.example.toml` a `config/config.toml`. Pon tus listas M3U en `[sources.lists]`; todo lo demás es
