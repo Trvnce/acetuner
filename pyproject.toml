@@ -1,0 +1,33 @@
+[project]
+name = "acetuner"
+version = "0.10.3"
+description = "Sintonizador HDHomeRun para Plex Live TV/DVR con canales de Ace Stream e IPTV"
+readme = "README.md"
+license = "GPL-3.0-or-later"
+requires-python = ">=3.13"
+dependencies = [
+    # el motor P2P; se usa solo por su CLI y su HTTP (ver docs/ARQUITECTURA.md §1)
+    "aceclient-p2p==0.1.0",
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "httpx>=0.27",
+]
+
+[project.scripts]
+acetuner = "acetuner.__main__:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[build-system]
+requires = ["uv_build>=0.8.17,<0.14"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+
+[tool.ruff.lint]
+extend-select = ["I", "SIM", "UP", "B", "ASYNC"]

@@ -1,0 +1,15 @@
+# AceTuner sin VPN.
+#   docker compose -f compose.novpn.yaml -p acetuner up -d
+
+services:
+  acetuner:
+    image: ${ACETUNER_IMAGE:-ghcr.io/trvnce/acetuner:0.10.3}
+    container_name: acetuner
+    ports:
+      - "${ACETUNER_BIND:-0.0.0.0}:${ACETUNER_PORT:-18410}:5004"
+    environment:
+      TZ: ${TZ:-Europe/Madrid}
+    volumes:
+      - ./config:/config:ro
+      - ./data:/data
+    restart: unless-stopped

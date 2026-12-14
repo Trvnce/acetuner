@@ -1,0 +1,37 @@
+# AceTuner con VPN: solo AceTuner sale por el túnel de gluetun; Plex y el resto de tu red, no.
+#   1. cp vpn.env.example vpn.env   y rellénalo con tu proveedor (ver README, «VPN»)
+#   2. docker compose -p acetuner up -d
+# gluetun necesita NET_ADMIN y /dev/net/tun: en Synology y otros NAS, lánzalo por SSH, no desde el gestor web.
+# Rutas relativas a esta carpeta: ./config/config.toml y ./data.
+
+services:
+  gluetun:
+    image: qmcgaw/gluetun:v3.41.3
+    container_name: acetuner-vpn
+    cap_add: [NET_ADMIN]
+    devices: [/dev/net/tun:/dev/net/tun]
+    # vpn.env lleva tus claves: no lo subas a ningún sitio (WARP_ENV es el nombre antiguo de la variable)
+    env_file: ${VPN_ENV:-${WARP_ENV:-./vpn.env}}
+    environment:
+      HEALTH_TARGET_ADDRESS: cloudflare.com:443
+      # deja entrar a Plex (y a tu red) al puerto de AceTuner por la red de Docker, no por el túnel
+      FIREWALL_INPUT_PORTS: "5004"
+      TZ: ${TZ:-Europe/Madrid}
+    ports:
+      - "${ACETUNER_BIND:-0.0.0.0}:${ACETUNER_PORT:-18410}:5004"
+    restart: unless-stopped
+
+  acetuner:
+    image: ${ACETUNER_IMAGE:-ghcr.io/trvnce/acetuner:0.10.3}
+    container_name: acetuner
+    # comparte la red de gluetun: todo su tráfico va por el túnel, y si el túnel cae no sale nada
+    network_mode: service:gluetun
+    depends_on:
+      gluetun:
+        condition: service_healthy
+    environment:
+      TZ: ${TZ:-Europe/Madrid}
+    volumes:
+      - ./config:/config:ro
+      - ./data:/data
+    restart: unless-stopped

@@ -1,0 +1,7 @@
+.venv/
+dev/
+deploy/
+!deploy/*.yaml
+tests/
+**/__pycache__
+.git/

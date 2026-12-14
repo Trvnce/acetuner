@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+config.toml
+data/
+dev/
+warp.env
+deploy/config/
+deploy/data/
+
+# notas y ajustes privados (no van al repo público)
+PLAN.md
+PENDIENTES.md
+.claude/
+vpn.env

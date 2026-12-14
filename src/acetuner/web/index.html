@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F0F0F">
+<title>AceTuner</title>
+<link rel="preload" href="fonts/funnel-display-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="14" cy="17" r="3"/><path d="M8.5 11.5a7.8 7.8 0 0 1 11 0"/><path d="M4.8 7.8a13 13 0 0 1 18.4 0"/><path d="M14 20v5"/></svg>
+    <span class="brand-name">AceTuner</span>
+    <span id="version" class="chip-ver"></span>
+  </div>
+  <nav class="tabs" aria-label="Secciones">
+    <button type="button" data-tab="status" aria-current="page">Estado</button>
+    <button type="button" data-tab="channels">Canales</button>
+    <button type="button" data-tab="settings">Ajustes</button>
+  </nav>
+  <span class="spacer"></span>
+  <button id="login-btn" type="button" class="btn primary" hidden>Entrar para editar</button>
+  <span id="editing" class="editing" hidden>Editando · <button type="button" id="logout-btn" class="link">Salir</button></span>
+</header>
+
+<main>
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <!-- ============================================================ Estado -->
+  <section id="tab-status" class="tab">
+    <div class="cols">
+      <div class="col side">
+        <section>
+          <h2 class="lbl">Motor</h2>
+          <div class="card">
+            <div class="card-title"><span id="engine-led" class="led"></span><span>aceclient</span></div>
+            <dl id="engine" class="kv"></dl>
+          </div>
+        </section>
+        <section id="vpn-box" hidden>
+          <h2 class="lbl">VPN</h2>
+          <div class="card">
+            <div class="card-title"><span id="vpn-led" class="led"></span><span id="vpn-name"></span></div>
+            <dl id="vpn" class="kv"></dl>
+          </div>
+        </section>
+        <section>
+          <h2 class="lbl">Subida P2P</h2>
+          <div class="card" id="upload"></div>
+        </section>
+      </div>
+
+      <div class="col main">
+        <section>
+          <h2 class="lbl" id="tuners-title">Sintonizadores</h2>
+          <div id="sessions" class="stack"></div>
+        </section>
+        <section>
+          <h2 class="lbl">Canales</h2>
+          <div id="tiles" class="tiles"></div>
+        </section>
+        <section>
+          <div class="lbl-row">
+            <h2 class="lbl">Guía</h2>
+            <button type="button" class="btn small" data-refresh="epg">Descargar ahora</button>
+          </div>
+          <div class="card">
+            <p id="epg-summary" class="epg-summary"></p>
+            <div id="epg-sources"></div>
+          </div>
+        </section>
+      </div>
+
+      <div class="col side">
+        <section id="alerts-box" hidden>
+          <h2 class="lbl">Avisos</h2>
+          <div id="alerts" class="stack tight"></div>
+        </section>
+        <section>
+          <div class="lbl-row">
+            <h2 class="lbl">Listas IPTV</h2>
+            <button type="button" class="btn small" data-refresh="lists">Leer ahora</button>
+          </div>
+          <div class="card"><div id="lists"></div></div>
+        </section>
+        <section>
+          <h2 class="lbl">Próximo</h2>
+          <div class="card"><dl id="next" class="kv first-flat"></dl></div>
+        </section>
+        <section>
+          <h2 class="lbl">Direcciones para Plex</h2>
+          <div class="card"><div id="plex"></div></div>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ Canales -->
+  <section id="tab-channels" class="tab" hidden>
+    <div class="page-head">
+      <div class="grow">
+        <h1>Canales</h1>
+        <p id="channels-sub" class="muted"></p>
+      </div>
+      <label class="search">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>
+        <input id="q" type="search" placeholder="Buscar canal o número" aria-label="Buscar canal">
+      </label>
+    </div>
+    <div class="chips-row">
+      <div id="chips" class="chips" role="group" aria-label="Filtro"></div>
+      <select id="group" class="pill-select" aria-label="Grupo"><option value="">Todos los grupos</option></select>
+    </div>
+    <div class="note">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M8 7.2v4M8 4.8v.2" stroke-linecap="round"/></svg>
+      <span>Plex no ve los canales activados o desactivados hasta que vuelves a escanear el DVR. Nombres, logos y guía llegan solos con la siguiente guía.</span>
+    </div>
+    <div id="bulk" class="bulk" hidden>
+      <span id="bulk-count" class="bulk-count"></span>
+      <button type="button" class="btn primary" data-bulk="on">Activar en Plex</button>
+      <button type="button" class="btn" data-bulk="off">Desactivar</button>
+      <button type="button" class="btn" id="bulk-group-btn">Cambiar grupo…</button>
+      <span id="bulk-group" class="bulk-group" hidden>
+        <input id="bulk-group-input" maxlength="80" placeholder="grupo (vacío = automático)" aria-label="Grupo nuevo">
+        <button type="button" class="btn" id="bulk-group-apply">Aplicar</button>
+      </span>
+      <button type="button" class="link" id="bulk-clear">Quitar selección</button>
+    </div>
+    <div class="card flush">
+      <div class="table-wrap"><table id="channels" class="table channels">
+        <thead><tr>
+          <th scope="col" class="c-pick"><input type="checkbox" id="pick-all" class="pick" aria-label="Seleccionar todos los que se ven"></th>
+          <th scope="col" class="c-num">Nº</th>
+          <th scope="col">Canal</th>
+          <th scope="col" class="hide-sm">Grupo</th>
+          <th scope="col" class="hide-sm">Guía</th>
+          <th scope="col" class="hide-sm">Variantes</th>
+          <th scope="col" class="c-sw">Activo</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </div>
+    <p class="muted small foot">Marca varios para activarlos o desactivarlos de una vez. Toca un canal para cambiar su nombre, su guía o sus variantes.</p>
+  </section>
+
+  <!-- ============================================================ Ajustes -->
+  <section id="tab-settings" class="tab" hidden>
+    <h1>Ajustes</h1>
+    <p class="muted page-sub">Lo que se deja vacío usa el valor de config.toml, que se ve en gris.</p>
+    <div id="auth-note"></div>
+    <fieldset id="settings-form" class="plain">
+      <div class="cols">
+        <div class="col main">
+          <section>
+            <h2 class="lbl">Listas M3U · se prefieren las de arriba</h2>
+            <div class="card">
+              <div class="table-wrap"><table id="lists-table" class="table">
+                <thead><tr><th scope="col">Orden</th><th scope="col">Lista</th><th scope="col" class="hide-sm">Estado</th><th scope="col">Sus canales</th><th scope="col">Usar</th><th scope="col"><span class="sr">Quitar</span></th></tr></thead>
+                <tbody></tbody>
+              </table></div>
+              <div class="add-row">
+                <input id="new-list-name" placeholder="nombre" maxlength="64" aria-label="Nombre de la lista">
+                <input id="new-list-url" class="url-input" placeholder="https://…" inputmode="url" aria-label="Dirección de la lista">
+                <select id="new-list-mode" aria-label="Qué hacer con sus canales">
+                  <option value="channels">Añadir sus canales</option>
+                  <option value="backup">Solo de respaldo</option>
+                </select>
+                <button type="button" class="btn" id="add-list">Añadir</button>
+              </div>
+              <p class="muted small list-note">Una lista puede traer canales de Ace (P2P) y de IPTV (direcciones http). «Solo de respaldo»: sus variantes se suman a los canales que ya tienes, pero no crea canales nuevos.</p>
+            </div>
+          </section>
+
+          <section>
+            <h2 class="lbl">Guías</h2>
+            <div class="card">
+              <div class="table-wrap"><table id="guides-table" class="table">
+                <thead><tr><th scope="col">Guía</th><th scope="col" class="hide-sm">De</th><th scope="col">Canales usados</th><th scope="col">Usar</th><th scope="col"><span class="sr">Quitar</span></th></tr></thead>
+                <tbody></tbody>
+              </table></div>
+              <div class="add-row">
+                <input id="new-guide-url" class="url-input" placeholder="https://…/guia.xml.gz" inputmode="url" aria-label="Dirección de la guía">
+                <button type="button" class="btn" id="add-guide">Añadir</button>
+              </div>
+            </div>
+          </section>
+
+          <section>
+            <h2 class="lbl">Qué canales entran en Plex</h2>
+            <div class="card pad">
+              <div id="entry" class="seg" role="radiogroup" aria-label="Qué canales entran"></div>
+              <div id="rules" class="stack tight rules"></div>
+              <div id="rule-add" class="add-row">
+                <select id="rule-action" aria-label="Incluir o excluir"><option value="include">Incluir</option><option value="exclude">Excluir</option></select>
+                <select id="rule-field" aria-label="Campo">
+                  <option value="group">grupo contiene</option>
+                  <option value="name">nombre contiene</option>
+                  <option value="list">de la lista</option>
+                  <option value="guide">tiene guía</option>
+                </select>
+                <input id="rule-value" maxlength="80" placeholder="texto" aria-label="Texto de la regla">
+                <button type="button" class="btn" id="add-rule">Añadir regla</button>
+              </div>
+              <p id="rules-preview" class="preview"></p>
+            </div>
+          </section>
+
+          <section>
+            <h2 class="lbl">Solo en config.toml · cambiarlos obliga a volver a añadir el sintonizador en Plex</h2>
+            <div class="card"><div id="fixed"></div></div>
+          </section>
+        </div>
+
+        <div class="col side wide-side">
+          <section>
+            <h2 class="lbl">Sintonización</h2>
+            <div class="card">
+              <div class="row-block">
+                <div>Si un canal tiene de los dos tipos, probar antes</div>
+                <div id="prefer" class="seg" role="radiogroup" aria-label="Qué tipo de variante se prueba antes"></div>
+                <p id="prefer-help" class="muted small"></p>
+              </div>
+              <div id="values-tune"></div>
+            </div>
+          </section>
+          <section>
+            <h2 class="lbl">Canales</h2>
+            <div class="card">
+              <div class="row-block">
+                <div>Cómo llegan a Plex las variantes</div>
+                <div id="variants-mode" class="seg" role="radiogroup" aria-label="Cómo llegan a Plex las variantes"></div>
+                <p id="variants-help" class="muted small"></p>
+              </div>
+              <div id="values-channels"></div>
+            </div>
+          </section>
+          <section>
+            <h2 class="lbl">Guía</h2>
+            <div class="card"><div id="values-epg"></div></div>
+          </section>
+        </div>
+      </div>
+    </fieldset>
+    <div class="save-bar" id="save-bar">
+      <div class="save-inner">
+        <span class="led warn"></span>
+        <span id="settings-dirty" class="grow muted"></span>
+        <button type="button" class="btn" id="settings-undo">Deshacer</button>
+        <button type="button" class="btn primary" id="settings-save">Guardar ajustes</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav class="tabs-bottom" aria-label="Secciones">
+  <button type="button" data-tab="status" aria-current="page">Estado</button>
+  <button type="button" data-tab="channels">Canales</button>
+  <button type="button" data-tab="settings">Ajustes</button>
+</nav>
+
+<dialog id="login" class="modal">
+  <form id="login-form" class="login-form">
+    <h2>Entrar para editar</h2>
+    <p class="muted small">La contraseña es la de <code>[server] password</code> en config.toml.</p>
+    <input id="login-pass" type="password" autocomplete="current-password" aria-label="Contraseña" required>
+    <p id="login-error" class="error" hidden></p>
+    <div class="row-actions end">
+      <button type="button" class="btn" id="login-cancel">Cancelar</button>
+      <button class="btn primary">Entrar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="detail" class="drawer">
+  <form method="dialog" id="detail-form" class="drawer-form">
+    <header class="drawer-head">
+      <span id="d-logo" class="logo big"></span>
+      <div class="grow">
+        <div class="muted small" id="d-number"></div>
+        <h1 id="d-title"></h1>
+      </div>
+      <button value="cancel" class="icon-btn" aria-label="Cerrar">
+        <svg width="14" height="14" viewBox="0 0 14 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 2l10 10M12 2 2 12"/></svg>
+      </button>
+    </header>
+
+    <div class="drawer-body">
+      <h2 class="lbl">Datos <span class="lbl-note">· vacío = automático</span></h2>
+      <label class="fld"><span>Nombre</span><input id="f-name" maxlength="80"></label>
+      <label class="fld"><span>Grupo</span><input id="f-group" maxlength="80"></label>
+      <label class="fld"><span>Logo</span><input id="f-logo" maxlength="500" inputmode="url"></label>
+      <label class="fld"><span>Activo</span><select id="f-enabled"></select></label>
+      <label class="fld"><span>En Plex</span><select id="f-variant_mode"></select></label>
+
+      <h2 class="lbl">Guía</h2>
+      <div class="guide-box">
+        <span id="g-led" class="led"></span>
+        <span id="g-current" class="grow"></span>
+        <button type="button" class="btn small" id="g-auto">Automática</button>
+        <button type="button" class="btn small" id="g-none">Sin guía</button>
+      </div>
+      <label class="search small-search">
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>
+        <input id="g-q" type="search" placeholder="Buscar otra en las guías descargadas" aria-label="Buscar en las guías">
+      </label>
+      <ul id="g-results" class="results"></ul>
+
+      <h2 class="lbl">Variantes <span class="lbl-note" id="d-variants-note">· se prueban en este orden</span></h2>
+      <div class="table-wrap"><table id="d-variants" class="table">
+        <thead><tr><th scope="col">#</th><th scope="col">Variante</th><th scope="col">Estado</th><th scope="col">Usar</th><th scope="col"><span class="sr">Perdonar</span></th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </div>
+
+    <footer class="drawer-foot">
+      <button type="button" class="link" id="d-reset">Todo automático</button>
+      <span class="spacer"></span>
+      <button value="cancel" class="btn">Cancelar</button>
+      <button type="button" class="btn primary" id="d-save">Guardar</button>
+    </footer>
+  </form>
+</dialog>
+</body>
+</html>

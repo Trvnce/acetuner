@@ -1,0 +1,125 @@
+# AceTuner: copia este fichero a config/config.toml. Todo es opcional salvo [sources.lists].
+# Se vuelve a leer solo al guardarlo (salvo [server].port, que pide reiniciar).
+
+[server]
+port = 5004
+# URL con la que Plex llega a AceTuner; "" la deduce de cada petición
+base_url = ""
+device_name = "AceTuner"
+# cambiarlo obliga a quitar y volver a añadir el sintonizador en Plex
+tuner_count = 2
+log_level = "info"
+# la interfaz web está en /ui/. Para usarla, el navegador tiene que entrar por una IP, "localhost" o un
+# nombre sin punto; un nombre con punto (p. ej. "nas.casa.lan") hay que añadirlo aquí
+allowed_hosts = []
+# contraseña para cambiar cosas desde la interfaz ("" = cualquiera de tu red puede); mirar no la pide, pero
+# quien no ha entrado no ve la parte de las direcciones de listas y guías que puede llevar claves.
+# También vale la variable de entorno ACETUNER_PASSWORD. Va sin cifrar por la red: no abras el puerto a internet sin HTTPS
+password = ""
+# Las listas y guías que NO están en este archivo (las añadidas desde la interfaz y las guías que anuncian las
+# listas) y las direcciones IPTV de cualquier lista no pueden apuntar a esta misma máquina (127.0.0.1,
+# localhost: ahí están el motor y el control de la VPN) ni a enlace local (169.254.x.x, fe80::): no se
+# descargan ni se abren, tampoco si se llega por un nombre o una redirección. La red de casa (192.168.x,
+# 10.x…) sí vale. Lo que pongas aquí, en [sources.lists] y en [epg] sources, se lee siempre. Con true se
+# permite todo (p. ej. un proxy de IPTV en esta misma máquina)
+allow_loopback = false
+
+[sources]
+# segundos entre lecturas de las listas (tras un fallo se reintenta a 1, 2, 5 y 15 min)
+refresh_every = 1800
+# listas que solo dan variantes de respaldo a canales que ya existen por otra lista (no crean canales)
+backup = []
+
+[sources.lists]
+# nombre = "URL o ruta de una M3U" (como mucho 20 MB). El orden es la preferencia entre listas.
+# Cada entrada puede ser de Ace Stream (acestream://<id>, …/ace/getstream?id=<id>) o IPTV (cualquier otra
+# dirección http/https, casi siempre un .m3u8): las IPTV las abre ffmpeg directamente, sin el motor P2P,
+# y respetan #EXTVLCOPT:http-user-agent y http-referrer, y las cabeceras al estilo de Kodi al final de la
+# dirección (http://…/canal.m3u8|User-Agent=X&Referer=Y&Cookie=Z). Un canal puede tener variantes de los dos tipos.
+# amigos = "https://raw.githubusercontent.com/usuario/repo/main/lista.m3u"
+# tdt = "https://ejemplo.org/tdt.m3u8"
+
+[channels]
+# número del primer canal; los nuevos toman el siguiente libre y no se reutilizan
+first_number = 1000
+# qué canales entran en Plex: "all" (todos), "rules" (los que cumplan las reglas) o "none" (ninguno);
+# lo que se active o desactive a mano en un canal manda siempre
+entry = "rules"
+# reglas por grupo (subcadena, sin distinguir mayúsculas ni acentos). Entran los que cumplan alguna de
+# incluir ([] = todos) y ninguna de excluir. Desde la web se añaden más (por grupo, nombre, lista o
+# «tiene guía»). Se aplican a todos los canales, también a los que ya existen.
+include_groups = []
+exclude_groups = []
+# grupos «escaparate» (p. ej. «⭐ MÁXIMA CALIDAD») que repiten canales de los temáticos: no se usan como grupo
+# del canal. Se detectan solos (los que repiten canales de 3 grupos o más); aquí se añaden los que se escapen
+showcase_groups = []
+# cómo llegan a Plex las variantes de un canal:
+#   "backup"   = un número por canal; si una variante falla, salta sola a la siguiente
+#   "separate" = cada variante es un canal (N.1, N.2…), fija y sin saltos, para elegirla desde Plex
+# Es lo de por defecto: en la ficha de cada canal se puede elegir otro modo solo para ese canal.
+variants = "backup"
+variants_max = 3  # con "separate", canales por canal como mucho
+
+[vpn]
+# cada cuánto (s) se mira si AceTuner sale por Cloudflare WARP (una petición de ~300 bytes a
+# cloudflare.com/cdn-cgi/trace); 0 = nunca, por ejemplo si se usa sin VPN
+check_every = 600
+
+[tune]
+# segundos para que un canal dé vídeo antes de responder 503 a Plex
+timeout = 20
+# segundos sin datos a mitad de emisión antes de cortar
+stall_close = 30
+# si una variante no da vídeo en estos segundos se abre también la siguiente, hasta max_parallel a la vez
+hedge_after = 4
+max_parallel = 2
+# salir y volver a entrar a un canal antes de retune_window s, tras ver al menos retune_min_served s,
+# aparta la variante que se veía durante retune_veto s: la siguiente vez se prueba otra. Si es la única
+# que parece viva (las demás no están en el índice de vivos, o están apartadas o enfriándose) no se aparta
+retune_window = 120
+retune_min_served = 5
+retune_veto = 300
+# qué se prueba antes en un canal con variantes de los dos tipos: "iptv" o "p2p"
+prefer = "iptv"
+# cada cuántos segundos se pregunta a Ace qué variantes están vivas y se comprueba si responden las
+# IPTV de los canales activos (0 = nunca). A una IPTV que se está viendo no se le pregunta
+live_every = 300
+# solo para medir cuánto espera Plex: retrasa el primer byte estos segundos
+debug_first_byte_delay = 0
+
+[epg]
+# guía de programación en /xmltv.xml (la misma URL que ya tiene Plex)
+enabled = true
+# guías XMLTV extra (URL o ruta), antes que las que anuncian las listas en url-tvg
+sources = []
+use_url_tvg = true
+# segundos entre descargas de cada guía (con ETag: si no cambió, no se descarga)
+refresh_every = 43200
+# días de guía hacia delante y horas hacia atrás
+days = 7
+past_hours = 2
+# usar el nombre de la guía cuando es el mismo canal mejor escrito («M+ LALIGA» → «M+ LaLiga»)
+names = true
+
+[remux]
+# "ffmpeg" (-c copy, limpia timestamps) o "none" (tal cual, para diagnosticar)
+mode = "ffmpeg"
+# Ritmo (apagado por defecto). El motor P2P entrega a ráfagas y arranca unos segundos por detrás del directo. Con pace = true,
+# ffmpeg da a Plex una ráfaga inicial de pace_burst segundos de vídeo y el resto a velocidad normal
+# (hasta pace_catchup× para recuperar tras un parón): lo que el motor lleva de adelanto cubre sus parones
+# cortos en vez de llegar a Plex de golpe. Solo con mode = "ffmpeg" y canales de Ace; las IPTV no lo usan.
+# Ojo: Plex tarda más en arrancar y, tras un corte, el relleno a pace_catchup× alarga el «almacenando en búfer».
+# Usa -readrate, -readrate_initial_burst y -readrate_catchup de ffmpeg (el de la imagen los tiene); con uno
+# que no conozca alguna se usa lo que admita, y lo dice en el log al arrancar.
+pace = false
+pace_burst = 2.5
+pace_catchup = 1.5
+
+# Se pasa tal cual al config.toml de aceclient (ver su config.example.toml).
+# AceTuner fija server.port, server.bind y playlists.sources.acetuner.
+[aceclient.log]
+level = "info"
+
+[aceclient.upload]
+# KB/s de subida a otros peers entre todos los canales; 0 = sin límite
+max_rate = 300
