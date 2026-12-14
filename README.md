@@ -38,24 +38,28 @@ pero Plex tarda más en arrancar y los cortes largos se notan más, así que por
 La imagen es `ghcr.io/trvnce/acetuner:0.10.3`, para amd64 y arm64; no hace falta compilar nada. Docker la
 descarga solo al arrancar.
 
-1. En la carpeta donde vaya a vivir (por ejemplo, en tu NAS), copia [`config.example.toml`](config.example.toml)
-   a `config/config.toml` y pon tus listas M3U en `[sources.lists]`; todo lo demás es opcional. AceTuner no
-   trae ninguna lista: usa las tuyas.
-2. Arráncalo de una de estas formas:
-   - **Sin VPN, con `docker run`**, desde esa carpeta:
+1. Crea una carpeta donde vaya a vivir (por ejemplo, en tu NAS) y arráncalo desde ella de una de estas formas:
+   - **Sin VPN, con `docker run`:**
      ```bash
      docker run -d --name acetuner -p 18410:5004 \
        -v "$PWD/config:/config:ro" -v "$PWD/data:/data" \
        -e TZ=Europe/Madrid --restart unless-stopped \
        ghcr.io/trvnce/acetuner:0.10.3
      ```
-   - **Sin VPN, con Compose:** copia también [`deploy/compose.novpn.yaml`](deploy/compose.novpn.yaml) y
+   - **Sin VPN, con Compose:** copia [`deploy/compose.novpn.yaml`](deploy/compose.novpn.yaml) a la carpeta y
      ```bash
      docker compose -f compose.novpn.yaml -p acetuner up -d
      ```
    - **Con VPN:** son dos contenedores, AceTuner y gluetun, así que va con Compose: ver [VPN](#vpn).
-3. La interfaz queda en `http://IP:18410/ui/`. Con Compose, el puerto y la zona horaria se cambian en un
-   `.env` (copia [`deploy/.env.example`](deploy/.env.example)); con `docker run`, en el propio comando.
+2. Abre la interfaz en `http://IP:18410/ui/` y, en **Ajustes**, añade tus listas M3U. AceTuner no trae
+   ninguna lista: usa las tuyas. Lo que cambies ahí se guarda en `data/`.
+3. Añádelo en Plex (ver [más abajo](#añadirlo-en-plex)).
+
+**Opcional: `config/config.toml`.** Si prefieres dejar la configuración escrita en un fichero, copia
+[`config.example.toml`](config.example.toml) a `config/config.toml`. Las listas van en `[sources.lists]`, y ahí
+también se pone la contraseña del panel (ver [Seguridad](#seguridad)). Lo que está en el fichero manda sobre
+lo de la interfaz. Con Compose, el puerto y la zona horaria se cambian en un `.env` (copia
+[`deploy/.env.example`](deploy/.env.example)); con `docker run`, en el propio comando.
 
 Para actualizar, cambia la versión de la imagen en el compose (o `ACETUNER_IMAGE` en `.env`) y repite el
 `up -d`. Con `docker run`, borra el contenedor (`docker rm -f acetuner`) y vuelve a lanzarlo con la versión
@@ -71,12 +75,12 @@ oficial de gluetun, sin cambios: todo su tráfico sale por el túnel y, si el t�
 el resto de tu red siguen saliendo por tu conexión. No hace falta ninguna imagen especial: solo decirle a
 gluetun qué VPN usar.
 
-1. En la misma carpeta del `config/`, copia [`deploy/compose.yaml`](deploy/compose.yaml) y
+1. En la carpeta de AceTuner, copia [`deploy/compose.yaml`](deploy/compose.yaml) y
    [`deploy/vpn.env.example`](deploy/vpn.env.example); renombra este a `vpn.env` y rellena una de las dos opciones:
    - **Cloudflare WARP**, gratis: un perfil WireGuard sacado con [wgcf](https://github.com/ViRb3/wgcf).
    - **Cualquier proveedor que admita gluetun** (ProtonVPN, Mullvad…): ver la
      [wiki de gluetun](https://github.com/qdm12/gluetun-wiki). Para P2P suele hacer falta un plan de pago.
-2. `docker compose -p acetuner up -d`
+2. `docker compose -p acetuner up -d`, y sigue con el paso 2 de la instalación.
 
 `vpn.env` lleva tus claves: no lo subas a ningún sitio. gluetun necesita `NET_ADMIN` y `/dev/net/tun`; en
 Synology y otros NAS cuyo gestor web no los permite, lánzalo por SSH.
